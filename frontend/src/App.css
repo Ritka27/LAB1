@@ -350,3 +350,70 @@ nav {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* ЛР 6: email пользователя и кнопка «Выйти» в шапке */
+.user-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--cream);
+}
+
+.user-bar button,
+.auth-modes button {
+  padding: 6px 14px;
+  border: 1px solid var(--cream);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cream);
+  font: inherit;
+  cursor: pointer;
+}
+
+.user-bar button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.user-bar-error {
+  margin: 8px 0 0;
+  color: var(--cream-light);
+}
+
+/* ЛР 6: переключатель «Вход / Регистрация»; активный режим подсвечен */
+.auth-modes {
+  display: flex;
+  gap: 8px;
+}
+
+.auth-modes button {
+  border-color: var(--plum);
+  color: var(--plum);
+}
+
+.auth-modes button:disabled {
+  background: var(--plum);
+  color: var(--cream);
+  cursor: default;
+}
+
+/* Список при повторном запросе: старые данные приглушены. */
+.is-stale {
+  opacity: 0.5;
+}
+
+.filter input {
+  padding: 8px 12px;
+  border: 1px solid var(--tan);
+  border-radius: 10px;
+  background: var(--cream-light);
+  font: inherit;
+  color: var(--text);
+}
+
+.filter input:focus-visible {
+  outline: 3px solid var(--plum);
+  outline-offset: 2px;
+}

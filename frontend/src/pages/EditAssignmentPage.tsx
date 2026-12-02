@@ -1,37 +1,52 @@
 import { Link, useNavigate, useParams } from 'react-router'
 import { AssignmentForm } from '../components/AssignmentForm'
-import type { Assignment, AssignmentDraft } from '../types/assignment'
+import { useAssignment } from '../hooks/useAssignment'
+import { updateAssignment } from '../services/assignments'
+import type { AssignmentDraft } from '../types/assignment'
 
-// Контракт страницы: общий список и функция изменения из App.
 type EditAssignmentPageProps = {
-  assignments: Assignment[]
-  onUpdate: (id: string, draft: AssignmentDraft) => void
+  userId: string | null
 }
 
-export function EditAssignmentPage({
-  assignments,
-  onUpdate,
-}: EditAssignmentPageProps) {
-  // id из адреса: /assignments/a1/edit -> id = 'a1'
+// Страница редактирования: сама загружает запись по id и сохраняет изменения.
+export function EditAssignmentPage({ userId }: EditAssignmentPageProps) {
   const { id } = useParams()
-  // Хуки (useParams, useNavigate) вызываем ДО условного return,
-  // иначе React выдаст ошибку про порядок хуков.
   const navigate = useNavigate()
-  const assignment = assignments.find((item) => item.id === id)
+  const { load, retry } = useAssignment(id, userId)
 
-  // Адрес вида /assignments/missing/edit: записи нет.
+  if (load.status === 'loading') {
+    return (
+      <section>
+        <h1>Редактирование задания</h1>
+        <p role="status" className="course-status">Загружаем задание…</p>
+      </section>
+    )
+  }
+
+  if (load.status === 'error') {
+    return (
+      <section>
+        <h1>Редактирование задания</h1>
+        <div className="course-status course-status-error">
+          <p role="alert">{load.message}</p>
+          <button type="button" onClick={retry}>Повторить</button>
+        </div>
+      </section>
+    )
+  }
+
+  const assignment = load.assignment
+
   if (!assignment) {
     return (
       <section>
         <h1>Задание не найдено</h1>
-        <p>Редактировать нечего: задания с таким номером нет.</p>
+        <p>Редактировать нечего: такого задания нет или оно вам недоступно.</p>
         <Link to="/assignments">К списку заданий</Link>
       </section>
     )
   }
 
-  // Начальные значения формы: копия полей записи БЕЗ id.
-  // Это и есть начало черновика: форма правит копию, а не саму запись.
   const initialValues: AssignmentDraft = {
     title: assignment.title,
     description: assignment.description,
@@ -41,22 +56,21 @@ export function EditAssignmentPage({
     difficulty: assignment.difficulty,
   }
 
+  // Сохраняет изменения, ждёт повторной загрузки записи и только потом открывает карточку.
+  async function handleSave(draft: AssignmentDraft) {
+    if (!assignment) return
+    const saved = await updateAssignment(assignment.id, draft)
+    navigate(`/assignments/${saved.id}`)
+  }
+
   return (
     <section>
       <h1>Редактирование задания</h1>
       <AssignmentForm
-        // key = id: при переходе к другой записи форма создаётся заново
-        // и не показывает поля предыдущей записи. useState берёт
-        // initialValues только при создании компонента, а не при каждом изменении props.
+        // Для другой записи форма создаётся заново.
         key={assignment.id}
         initialValues={initialValues}
-        onSave={(draft) => {
-          // Заменяем запись в общем списке, id остаётся прежним.
-          onUpdate(assignment.id, draft)
-          // После сохранения возвращаемся на карточку.
-          navigate(`/assignments/${assignment.id}`)
-        }}
-        // Отмена: просто уходим на карточку, список не менялся.
+        onSave={handleSave}
         onCancel={() => navigate(`/assignments/${assignment.id}`)}
       />
     </section>

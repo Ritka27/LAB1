@@ -1,80 +1,71 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { AssignmentCard } from '../components/AssignmentCard'
-import { statusLabels } from '../data/labels'
-import { useCourses } from '../hooks/useCourses' // НОВОЕ
-import type { Assignment, AssignmentStatus } from '../types/assignment'
+import { AssignmentFiltersForm } from '../components/AssignmentFiltersForm'
+import { AssignmentsStatus } from '../components/AssignmentsStatus'
+import { useAssignmentsList } from '../hooks/useAssignmentsList'
+import { emptyAssignmentFilters } from '../services/assignments'
+import type { AssignmentFilters } from '../services/assignments'
 
-type AssignmentsPageProps = { assignments: Assignment[] }
-
-type StatusFilter = AssignmentStatus | 'all'
-
-function isStatusFilter(value: string): value is StatusFilter {
-  return (
-    value === 'all' ||
-    value === 'todo' ||
-    value === 'in_progress' ||
-    value === 'done'
-  )
+type AssignmentsPageProps = {
+  userId: string | null
 }
 
-export function AssignmentsPage({ assignments }: AssignmentsPageProps) {
-  const [status, setStatus] = useState<StatusFilter>('all')
+// Страница списка: хранит применённые фильтры и показывает четыре состояния.
+export function AssignmentsPage({ userId }: AssignmentsPageProps) {
+  const [appliedFilters, setAppliedFilters] =
+    useState<AssignmentFilters>(emptyAssignmentFilters)
+  const { assignments, load, retry } = useAssignmentsList(userId, appliedFilters)
 
-  // НОВОЕ: один запрос справочника на всю страницу
-  const { load } = useCourses()
+  const hasFilters =
+    appliedFilters.query !== '' ||
+    appliedFilters.status !== 'all' ||
+    appliedFilters.courseId !== 'all'
 
-  // НОВОЕ: слово «название» ищем по id в загруженном справочнике.
-  // Пока грузится, показываем «…»; если запрос упал или id неизвестен, показываем сам код.
-  function courseLabel(courseId: string): string {
-    if (load.status === 'loading') return '…'
-    if (load.status === 'error') return courseId
-    const course = load.data.find((item) => item.id === courseId)
-    return course ? course.name : courseId
+  const loading = load.status === 'loading'
+
+  // Сбрасывает фильтры: меняются и поля формы, и запрос.
+  function resetFilters() {
+    setAppliedFilters(emptyAssignmentFilters)
   }
-
-  const visibleAssignments = assignments.filter(
-    (item) => status === 'all' || item.status === status,
-  )
 
   return (
     <section>
       <h1>Мои задания</h1>
       <Link to="/assignments/new">Добавить задание</Link>
 
-      {assignments.length > 0 && (
-        <div className="filter">
-          <label htmlFor="status-filter">Статус</label>
-          <select
-            id="status-filter"
-            value={status}
-            onChange={(e) => {
-              const value = e.target.value
-              if (isStatusFilter(value)) setStatus(value)
-            }}
-          >
-            <option value="all">Все</option>
-            <option value="todo">{statusLabels.todo}</option>
-            <option value="in_progress">{statusLabels.in_progress}</option>
-            <option value="done">{statusLabels.done}</option>
-          </select>
-          <button type="button" onClick={() => setStatus('all')}>
-            Сбросить фильтр
-          </button>
-        </div>
+      <AssignmentFiltersForm
+        value={appliedFilters}
+        pending={loading}
+        onApply={setAppliedFilters}
+      />
+
+      <AssignmentsStatus load={load} onRetry={retry} />
+
+      {load.status === 'success' && assignments.length === 0 && (
+        hasFilters ? (
+          <div>
+            <p>Ничего не найдено: нет заданий, подходящих под фильтры.</p>
+            <button type="button" onClick={resetFilters}>Сбросить фильтры</button>
+          </div>
+        ) : (
+          <p>
+            Заданий пока нет.{' '}
+            <Link to="/assignments/new">Создайте первое задание</Link>
+          </p>
+        )
       )}
 
-      {assignments.length === 0 ? (
-        <p>Заданий пока нет.</p>
-      ) : visibleAssignments.length === 0 ? (
-        <p>Нет заданий с таким статусом.</p>
-      ) : (
-        <div className="assignment-list">
-          {visibleAssignments.map((assignment) => (
+      {load.status !== 'error' && assignments.length > 0 && (
+        <div
+          className={loading ? 'assignment-list is-stale' : 'assignment-list'}
+          aria-busy={loading}
+        >
+          {assignments.map((assignment) => (
             <AssignmentCard
               key={assignment.id}
               assignment={assignment}
-              courseName={courseLabel(assignment.course)}
+              courseName={assignment.courseName}
             />
           ))}
         </div>

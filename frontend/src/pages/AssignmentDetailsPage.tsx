@@ -1,46 +1,69 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { difficultyLabels, statusLabels } from '../data/labels'
-import { useCourses } from '../hooks/useCourses' // НОВОЕ
-import type { Assignment } from '../types/assignment'
+import { useAssignment } from '../hooks/useAssignment'
+import { deleteAssignment } from '../services/assignments'
 
 type AssignmentDetailsPageProps = {
-  assignments: Assignment[]
-  onDelete: (id: string) => void
+  userId: string | null
 }
 
-export function AssignmentDetailsPage({
-  assignments,
-  onDelete,
-}: AssignmentDetailsPageProps) {
+// Карточка задания: загружает запись по id, поэтому работает после F5 и по прямому адресу.
+export function AssignmentDetailsPage({ userId }: AssignmentDetailsPageProps) {
   const { id } = useParams()
   const navigate = useNavigate()
-  // НОВОЕ: все хуки вызываем ДО условного return (правило порядка хуков)
-  const { load } = useCourses()
-  const assignment = assignments.find((item) => item.id === id)
+  const { load, retry } = useAssignment(id, userId)
+  const [deletePending, setDeletePending] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
+  if (load.status === 'loading') {
+    return (
+      <section>
+        <p role="status" className="course-status">Загружаем задание…</p>
+      </section>
+    )
+  }
+
+  if (load.status === 'error') {
+    return (
+      <section>
+        <div className="course-status course-status-error">
+          <p role="alert">{load.message}</p>
+          <button type="button" onClick={retry}>Повторить</button>
+        </div>
+        <p>
+          <Link to="/assignments">К списку заданий</Link>
+        </p>
+      </section>
+    )
+  }
+
+  const assignment = load.assignment
+
+  // Чужой id выглядит так же, как несуществующий.
   if (!assignment) {
     return (
       <section>
         <h1>Задание не найдено</h1>
-        <p>Задания с таким номером нет в списке.</p>
+        <p>Такого задания нет или оно вам недоступно.</p>
         <Link to="/assignments">К списку заданий</Link>
       </section>
     )
   }
 
-  // НОВОЕ: название курса из справочника, с запасным вариантом — сам код
-  let courseName = assignment.course
-  if (load.status === 'loading') courseName = '…'
-  if (load.status === 'success') {
-    const course = load.data.find((item) => item.id === assignment.course)
-    if (course) courseName = course.name
-  }
-
-  function handleDelete() {
-    if (!assignment) return
-    if (window.confirm(`Удалить задание «${assignment.title}»?`)) {
-      onDelete(assignment.id)
+  // Удаляет запись после подтверждения и возвращает к списку, который загрузится заново.
+  async function handleDelete() {
+    if (!assignment || deletePending) return
+    if (!window.confirm(`Удалить задание «${assignment.title}»?`)) return
+    setDeletePending(true)
+    setDeleteError('')
+    try {
+      await deleteAssignment(assignment.id)
       navigate('/assignments', { replace: true })
+    } catch (error: unknown) {
+      setDeleteError(error instanceof Error ? error.message : 'Не удалось удалить задание.')
+    } finally {
+      setDeletePending(false)
     }
   }
 
@@ -48,10 +71,12 @@ export function AssignmentDetailsPage({
     <section>
       <h1>{assignment.title}</h1>
       <p>{assignment.description}</p>
-      <p>Курс: {courseName}</p>
+      <p>Курс: {assignment.courseName}</p>
       <p>Дедлайн: {assignment.deadline}</p>
       <p>Статус: {statusLabels[assignment.status]}</p>
       <p>Сложность: {difficultyLabels[assignment.difficulty]}</p>
+
+      {deleteError && <p role="alert" className="form-error">{deleteError}</p>}
 
       <div className="details-actions">
         <Link
@@ -63,9 +88,10 @@ export function AssignmentDetailsPage({
         <button
           type="button"
           className="button button-danger"
-          onClick={handleDelete}
+          onClick={() => void handleDelete()}
+          disabled={deletePending}
         >
-          Удалить
+          {deletePending ? 'Удаляем…' : 'Удалить'}
         </button>
       </div>
 

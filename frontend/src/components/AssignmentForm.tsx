@@ -1,54 +1,57 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SyntheticEvent } from 'react'
 import type {
   AssignmentDifficulty,
   AssignmentDraft,
   AssignmentStatus,
 } from '../types/assignment'
-import type { Course } from '../types/course' // НОВОЕ
-import { useCourses } from '../hooks/useCourses' // НОВОЕ
+import type { Course } from '../types/course'
+import { useCourses } from '../hooks/useCourses'
 
 type AssignmentFormProps = {
   initialValues: AssignmentDraft
-  onSave: (draft: AssignmentDraft) => void
+  onSave: (draft: AssignmentDraft) => Promise<void>
   onCancel: () => void
 }
 
+// Проверяет, что строка из select — допустимый статус.
 function isStatus(value: string): value is AssignmentStatus {
   return value === 'todo' || value === 'in_progress' || value === 'done'
 }
 
+// Проверяет, что строка из select — допустимая сложность.
 function isDifficulty(value: string): value is AssignmentDifficulty {
   return value === 'easy' || value === 'medium' || value === 'hard'
 }
 
+// Общая форма создания и редактирования; черновик хранится в ней до успешного ответа.
 export function AssignmentForm({
   initialValues,
   onSave,
   onCancel,
 }: AssignmentFormProps) {
-  // ЧЕРНОВИК формы (как в ЛР 3). Повторная загрузка справочника его не трогает.
   const [draft, setDraft] = useState<AssignmentDraft>(() => ({
     ...initialValues,
   }))
   const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  // Ref блокирует повторную отправку, даже если состояние ещё не перерисовано.
+  const submitting = useRef(false)
+  const [submitError, setSubmitError] = useState('')
 
-  // НОВОЕ: состояние загрузки курсов живёт в хуке, форма только читает его.
-  // Хук вызываем один раз и на верхнем уровне компонента.
   const { load, retry } = useCourses()
 
-  // НОВОЕ: курсы доступны только после успешной загрузки, иначе пустой список.
   const courses: Course[] = load.status === 'success' ? load.data : []
-  // НОВОЕ: есть ли выбранный id среди загруженных курсов
   const selectedCourseExists = courses.some((course) => course.id === draft.course)
-  // НОВОЕ: сохранять можно, только если справочник загружен И курс выбран из него
   const canSave = load.status === 'success' && selectedCourseExists
 
-  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
+  // Проверяет поля и выбранный курс, затем сохраняет; при ошибке черновик остаётся.
+  async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    // НОВОЕ (шаг 9): защита и в самой операции сохранения, а не только кнопкой.
-    // Кнопку можно обойти (например, клавишей Enter), поэтому проверяем здесь тоже.
+    if (pending || submitting.current) return
+
+    // Enter может обойти кнопку, поэтому проверяем и здесь.
     if (!canSave) {
       setError('Дождитесь справочника и выберите курс из списка.')
       return
@@ -61,7 +64,6 @@ export function AssignmentForm({
       setError('Название должно содержать от 3 до 100 символов.')
       return
     }
-    // УБРАНО: проверка «Укажите курс» — её заменил canSave выше
     if (!draft.deadline) {
       setError('Укажите дедлайн.')
       return
@@ -72,12 +74,26 @@ export function AssignmentForm({
     }
 
     setError('')
-    // course больше не обрезаем: это id из справочника, он уже проверен
-    onSave({ ...draft, title, description })
+    submitting.current = true
+    try {
+      setPending(true)
+      setSubmitError('')
+      await onSave({ ...draft, title, description })
+    } catch (err: unknown) {
+      setSubmitError(err instanceof Error
+        ? err.message : 'Не удалось сохранить запись.')
+    } finally {
+      submitting.current = false
+      setPending(false)
+    }
   }
 
   return (
-    <form className="assignment-form" onSubmit={handleSubmit} noValidate>
+    <form
+      className="assignment-form"
+      onSubmit={(event) => void handleSubmit(event)}
+      noValidate
+    >
       <label htmlFor="assignment-title">Название</label>
       <input
         id="assignment-title"
@@ -95,26 +111,20 @@ export function AssignmentForm({
         onChange={(e) => setDraft({ ...draft, description: e.target.value })}
       />
 
-      {/* НОВОЕ: вместо текстового поля курса теперь выбор из справочника */}
       <label htmlFor="assignment-course">Курс</label>
       <select
         id="assignment-course"
-        value={draft.course} // в черновике лежит id курса
+        value={draft.course}
         required
-        // пока курсы не загружены или их нет, выбирать нечего
         disabled={load.status !== 'success' || courses.length === 0}
         onChange={(e) => setDraft({ ...draft, course: e.target.value })}
       >
         <option value="">Выберите курс</option>
-        {/* Если у записи курс, которого нет в справочнике (или он ещё грузится),
-            показываем его код отдельным недоступным пунктом.
-            Автоматически подставлять первый курс нельзя: запись молча изменилась бы. */}
         {draft.course !== '' && !selectedCourseExists && (
           <option value={draft.course} disabled>
             Текущий код: {draft.course} — выберите доступный курс
           </option>
         )}
-        {/* value хранит id, а пользователь видит name */}
         {courses.map((course) => (
           <option key={course.id} value={course.id}>
             {course.name}
@@ -122,7 +132,6 @@ export function AssignmentForm({
         ))}
       </select>
 
-      {/* НОВОЕ (шаг 8): состояния загрузки справочника */}
       {load.status === 'loading' && (
         <p role="status" className="course-status">Загружаем курсы…</p>
       )}
@@ -130,23 +139,16 @@ export function AssignmentForm({
       {load.status === 'error' && (
         <div className="course-status course-status-error">
           <p role="alert">{load.message}</p>
-          {/* type="button": это не отправка формы, а перезапуск загрузки.
-              Черновик не меняется, потому что хук его не знает. */}
           <button type="button" onClick={retry}>Повторить</button>
         </div>
       )}
 
-      {/* Пустой справочник. Повтор — кнопкой «Обновить справочник» ниже. */}
       {load.status === 'success' && courses.length === 0 && (
         <p role="status" className="course-status">
           Курсов пока нет. Сохранение недоступно.
         </p>
       )}
 
-      {/* ЛР 5: повторно читает справочник из Supabase без перезагрузки страницы.
-          type="button" — форма не отправляется, черновик не меняется.
-          Активна после успешной загрузки, на время запроса блокируется.
-          При ошибке вместо неё показана кнопка «Повторить». */}
       {load.status !== 'error' && (
         <button
           type="button"
@@ -158,7 +160,6 @@ export function AssignmentForm({
         </button>
       )}
 
-      {/* Справочник загружен, но прежнего курса записи в нём нет */}
       {load.status === 'success' &&
         courses.length > 0 &&
         draft.course !== '' &&
@@ -206,10 +207,12 @@ export function AssignmentForm({
       </select>
 
       {error && <p role="alert" className="form-error">{error}</p>}
+      {submitError && <p role="alert" className="form-error">{submitError}</p>}
 
       <div className="form-actions">
-        {/* НОВОЕ: кнопка недоступна, пока нельзя сохранять */}
-        <button type="submit" disabled={!canSave}>Сохранить</button>
+        <button type="submit" disabled={!canSave || pending}>
+          {pending ? 'Сохраняем…' : 'Сохранить'}
+        </button>
         <button type="button" onClick={onCancel}>Отмена</button>
       </div>
     </form>

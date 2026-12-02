@@ -1,82 +1,66 @@
-import { useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './app/AppLayout'
+import { RequireAuth } from './app/RequireAuth'
+import { useAuth } from './hooks/useAuth'
+import { AuthPage } from './pages/AuthPage'
 import { AssignmentsPage } from './pages/AssignmentsPage'
 import { AssignmentDetailsPage } from './pages/AssignmentDetailsPage'
 import { NewAssignmentPage } from './pages/NewAssignmentPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import type { Assignment, AssignmentDraft } from './types/assignment'
 import { EditAssignmentPage } from './pages/EditAssignmentPage'
-// Демонстрационные данные: только начальное значение состояния.
-import { assignments as initialAssignments } from './data/assignments'
 import './App.css'
 
+// Корень приложения: проверка сессии и маршруты; списки и записи грузят сами страницы.
 export default function App() {
-  // Общий список заданий. Живёт в App, потому что App не пропадает
-  // при переходах между страницами. setAssignments сообщает React об изменении.
-  const [assignments, setAssignments] = useState<Assignment[]>(() =>
-    initialAssignments.map((a) => ({ ...a })),
-  )
-
-  // СОЗДАНИЕ: добавляет id к черновику и кладёт в новый массив.
-  function createAssignment(draft: AssignmentDraft): string {
-    const id = crypto.randomUUID()
-    setAssignments((current) => [...current, { ...draft, id }])
-    return id
-  }
-
-  // ИЗМЕНЕНИЕ: заменяет запись с этим id, остальные не трогает.
-  function updateAssignment(id: string, draft: AssignmentDraft): void {
-    setAssignments((current) =>
-      current.map((item) =>
-        item.id === id ? { ...draft, id: item.id } : item,
-      ),
-    )
-  }
-
-  // УДАЛЕНИЕ: оставляет все записи, кроме записи с этим id.
-  function deleteAssignment(id: string): void {
-    setAssignments((current) => current.filter((item) => item.id !== id))
-  }
+  const auth = useAuth()
+  const userId = auth.status === 'authenticated' ? auth.session.user.id : null
 
   return (
     <Routes>
-      {/* Общий layout: шапка и Outlet для всех вложенных страниц */}
-      <Route element={<AppLayout />}>
+      <Route element={<AppLayout auth={auth} />}>
         <Route index element={<Navigate to="/assignments" replace />} />
 
-        {/* Список и подробности получают актуальный список через props */}
         <Route
-          path="assignments"
-          element={<AssignmentsPage assignments={assignments} />}
+          path="auth"
+          element={
+            auth.status === 'authenticated' ? (
+              <Navigate to="/assignments" replace />
+            ) : auth.status === 'checking' ? (
+              <p role="status">Проверяем сессию…</p>
+            ) : (
+              <AuthPage />
+            )
+          }
         />
 
-        {/* Страница создания получает функцию createAssignment из App */}
-        <Route
-          path="assignments/new"
-          element={<NewAssignmentPage onCreate={createAssignment} />}
-        />
+        <Route element={<RequireAuth auth={auth} />}>
+          <Route
+            path="assignments"
+            element={
+              <AssignmentsPage userId={userId} />
+            }
+          />
 
-        <Route  
-          path="assignments/:id"
-          element={
-        <AssignmentDetailsPage
-          assignments={assignments}
-          onDelete={deleteAssignment}
-    />
-  }
-/>
-        {/* Редактирование: тот же id, но с суффиксом /edit */}
-        <Route
-           path="assignments/:id/edit"
-          element={
-          <EditAssignmentPage
-          assignments={assignments}
-          onUpdate={updateAssignment}
-    />
-  }
-/>
-        {/* Всё остальное: неизвестный адрес */}
+          <Route
+            path="assignments/new"
+            element={<NewAssignmentPage />}
+          />
+
+          <Route
+            path="assignments/:id"
+            element={
+              <AssignmentDetailsPage userId={userId} />
+            }
+          />
+
+          <Route
+            path="assignments/:id/edit"
+            element={
+              <EditAssignmentPage userId={userId} />
+            }
+          />
+        </Route>
+
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

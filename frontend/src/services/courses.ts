@@ -1,7 +1,6 @@
 import type { Course } from '../types/course'
 import { supabase } from '../lib/supabase'
 
-// Проверка одного элемента: данные из сети могут быть чем угодно.
 function isCourse(value: unknown): value is Course {
   if (typeof value !== 'object' || value === null) return false
   return (
@@ -15,7 +14,6 @@ function isCourse(value: unknown): value is Course {
   )
 }
 
-// Проверка всего ответа: массив корректных курсов с уникальными id.
 export function parseCourses(value: unknown): Course[] {
   if (!Array.isArray(value) || !value.every(isCourse)) {
     throw new Error('Неверная структура справочника курсов.')
@@ -31,7 +29,6 @@ export function parseCourses(value: unknown): Course[] {
 }
 
 export async function getCourses(signal: AbortSignal): Promise<Course[]> {
-  // order нужен: без него порядок строк не гарантирован.
   const { data, error } = await supabase
     .from('courses')
     .select('id, name')
@@ -41,7 +38,6 @@ export async function getCourses(signal: AbortSignal): Promise<Course[]> {
   if (signal.aborted) {
     throw new DOMException('Запрос отменён', 'AbortError')
   }
-  // Supabase возвращает error, а не бросает исключение: проверяем до data.
   if (error) {
     throw new Error(`Не удалось загрузить курсы: ${error.message}`)
   }
