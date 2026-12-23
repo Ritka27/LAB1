@@ -7,7 +7,6 @@ type AssignmentCardProps = {
   courseName: string
 }
 
-// Карточка задания в списке с названием курса из запроса.
 export function AssignmentCard({ assignment, courseName }: AssignmentCardProps) {
   return (
     <article className="assignment-card">

@@ -2,18 +2,20 @@ import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './app/AppLayout'
 import { RequireAuth } from './app/RequireAuth'
 import { useAuth } from './hooks/useAuth'
+import { useTaskSummary } from './hooks/useTaskSummary'
 import { AuthPage } from './pages/AuthPage'
 import { AssignmentsPage } from './pages/AssignmentsPage'
 import { AssignmentDetailsPage } from './pages/AssignmentDetailsPage'
 import { NewAssignmentPage } from './pages/NewAssignmentPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { EditAssignmentPage } from './pages/EditAssignmentPage'
+import { SummaryPage } from './pages/SummaryPage'
 import './App.css'
 
-// Корень приложения: проверка сессии и маршруты; списки и записи грузят сами страницы.
 export default function App() {
   const auth = useAuth()
   const userId = auth.status === 'authenticated' ? auth.session.user.id : null
+  const summary = useTaskSummary(userId)
 
   return (
     <Routes>
@@ -57,6 +59,17 @@ export default function App() {
             path="assignments/:id/edit"
             element={
               <EditAssignmentPage userId={userId} />
+            }
+          />
+
+          <Route
+            path="summary"
+            element={
+              <SummaryPage
+                userId={userId}
+                summary={summary.state}
+                onCalculate={(items) => void summary.calculate(items)}
+              />
             }
           />
         </Route>

@@ -10,7 +10,7 @@
 
 ## Стек
 
-React, TypeScript, Vite, npm, Git, Supabase (PostgreSQL, Auth, клиент `@supabase/supabase-js`)
+React, TypeScript, Vite, npm, Git, Supabase (PostgreSQL, Auth, клиент `@supabase/supabase-js`), Node.js, Express (отдельный пакет `backend`)
 
 ## Версия Node
 
@@ -31,12 +31,23 @@ React, TypeScript, Vite, npm, Git, Supabase (PostgreSQL, Auth, клиент `@su
 |---|---|
 | `VITE_SUPABASE_URL` | адрес проекта Supabase |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable key (публичный ключ приложения) |
+| `VITE_API_BASE_URL` | адрес backend, локально `http://localhost:3000` |
 
 Во frontend допустим только publishable key. Secret key, service_role, пароль базы и пароли тестовых аккаунтов не используются и не хранятся в проекте. `.env.local` не попадает в Git, `.env.example` — попадает. После изменения env-файла перезапусти Vite.
 
 ## Запуск
 
-Из корня скачанного проекта:
+Два процесса в двух терминалах, оба из корня проекта.
+
+Терминал 1, backend (порт 3000):
+
+```bash
+cd backend
+npm ci
+npm run dev
+```
+
+Терминал 2, frontend (порт 5173):
 
 ```bash
 cd frontend
@@ -44,9 +55,33 @@ npm ci
 npm run dev
 ```
 
+Проверка backend: `http://localhost:3000/api/health` отвечает `{"status":"ok"}`.
+
+Переменные backend (необязательные, образец в `backend/.env.example`; файл сам не читается, переменные задаются в терминале, в PowerShell: `$env:PORT=3001`):
+
+| Переменная | По умолчанию | Что это |
+|---|---|---|
+| `PORT` | `3000` | порт API; при смене поменяй и `VITE_API_BASE_URL` |
+| `FRONTEND_ORIGIN` | `http://localhost:5173` | origin, которому разрешён CORS; для `npm run preview` — `http://localhost:4173` |
+
+## Сводка (ЛР 8)
+
+Страница `/summary`: кнопка «Рассчитать» отправляет в API только `status` и `dueDate` всех заданий и показывает активные, завершённые и просроченные. После добавления, удаления, смены статуса или срока результат помечается «Устарело». Если backend выключен, сводка показывает ошибку, а CRUD через Supabase работает. Контракт API — [docs/api.md](docs/api.md).
+
+Проверки backend (в папке `backend`):
+
+```bash
+npm run typecheck
+npm test
+npm run build
+npm start   # запуск собранного dist/index.js
+```
+
+Сценарий ручной проверки — в [docs/progress.md](docs/progress.md).
+
 ## Проверка сборки
 
-Останови dev через Ctrl+C. В папке `frontend`:
+Останови dev frontend через Ctrl+C. В папке `frontend`:
 
 ```bash
 npm run build
@@ -88,8 +123,9 @@ npm run preview
 ```bash
 cd frontend
 npm ci
-# создать .env.local по образцу .env.example (URL и publishable key)
+# создать .env.local по образцу .env.example (URL, publishable key, адрес API)
 npm run dev
+# во втором терминале: cd backend, npm ci, npm run dev
 ```
 
 ## Модель доступа
@@ -116,4 +152,5 @@ npm run dev
 | `/assignments/new` | создание задания | после входа |
 | `/assignments/:id` | подробности, кнопки «Изменить» и «Удалить» | после входа |
 | `/assignments/:id/edit` | редактирование задания | после входа |
+| `/summary` | сводка по заданиям через backend | после входа |
 | любой другой | «Страница не найдена» | все |

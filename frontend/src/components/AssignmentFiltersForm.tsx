@@ -12,7 +12,6 @@ type AssignmentFiltersFormProps = {
   onApply: (filters: AssignmentFilters) => void
 }
 
-// Проверяет, что строка из select — допустимый статус или 'all'.
 function isStatusFilter(value: string): value is AssignmentStatus | 'all' {
   return (
     value === 'all' ||
@@ -22,7 +21,6 @@ function isStatusFilter(value: string): value is AssignmentStatus | 'all' {
   )
 }
 
-// Панель фильтров: поиск, статус и курс; применяется только по отправке формы.
 export function AssignmentFiltersForm({
   value,
   pending,
@@ -32,7 +30,6 @@ export function AssignmentFiltersForm({
   const [syncedValue, setSyncedValue] = useState<AssignmentFilters>(value)
   const { load } = useCourses()
 
-  // Если применённые фильтры изменились снаружи (сброс), поля берут их значения.
   if (syncedValue !== value) {
     setSyncedValue(value)
     setDraft(value)
@@ -40,13 +37,11 @@ export function AssignmentFiltersForm({
 
   const courses = load.status === 'success' ? load.data : []
 
-  // Применяет черновик; строка поиска предварительно обрезается.
   function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
     onApply({ ...draft, query: draft.query.trim() })
   }
 
-  // Сбрасывает поля формы и сразу применяет пустые фильтры.
   function reset() {
     setDraft(emptyAssignmentFilters)
     onApply(emptyAssignmentFilters)

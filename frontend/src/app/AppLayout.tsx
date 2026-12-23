@@ -31,6 +31,7 @@ export function AppLayout({ auth }: { auth: AuthState }) {
         <nav aria-label="Основная навигация">
           <NavLink to="/assignments" end>Задания</NavLink>
           <NavLink to="/assignments/new">Создать</NavLink>
+          <NavLink to="/summary">Сводка</NavLink>
           {auth.status === 'guest' && <NavLink to="/auth">Вход</NavLink>}
         </nav>
 

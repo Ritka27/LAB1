@@ -4,7 +4,6 @@ import type { AssignmentFilters } from '../services/assignments'
 import type { Assignment } from '../types/assignment'
 import type { AssignmentsLoad } from '../types/assignmentsLoad'
 
-// Результат последнего завершённого запроса; key говорит, для какого запроса он получен.
 type Result = {
   userId: string
   key: string
@@ -12,7 +11,6 @@ type Result = {
   error: string | null
 }
 
-// Загружает список для пользователя и фильтров; данные прежнего пользователя не показывает.
 export function useAssignmentsList(userId: string | null, filters: AssignmentFilters) {
   const [result, setResult] = useState<Result | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -21,7 +19,6 @@ export function useAssignmentsList(userId: string | null, filters: AssignmentFil
 
   useEffect(() => {
     if (userId === null) return
-    // Ответ после смены пользователя или фильтров отбрасывается.
     let active = true
     const requestKey = JSON.stringify([userId, filters, attempt])
 
@@ -48,7 +45,6 @@ export function useAssignmentsList(userId: string | null, filters: AssignmentFil
     }
   }, [userId, filters, attempt])
 
-  // Записи другого пользователя никогда не попадают в интерфейс.
   const own = result !== null && result.userId === userId ? result : null
   const assignments = own === null ? [] : own.assignments
 
@@ -58,7 +54,6 @@ export function useAssignmentsList(userId: string | null, filters: AssignmentFil
   else if (own.error !== null) load = { status: 'error', message: own.error }
   else load = { status: 'success' }
 
-  // Повторяет запрос с теми же фильтрами.
   function retry() {
     setAttempt((current) => current + 1)
   }

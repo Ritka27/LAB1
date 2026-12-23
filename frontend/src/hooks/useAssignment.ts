@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { getAssignment } from '../services/assignments'
 import type { Assignment } from '../types/assignment'
 
-// Результат загрузки одной записи для конкретного запроса.
 type Result = {
   key: string
   assignment: Assignment | null
@@ -14,7 +13,6 @@ export type AssignmentLoad =
   | { status: 'error'; message: string }
   | { status: 'success'; assignment: Assignment | null }
 
-// Загружает одну запись по id; null в success означает «Задание не найдено».
 export function useAssignment(id: string | undefined, userId: string | null) {
   const [result, setResult] = useState<Result | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -23,7 +21,6 @@ export function useAssignment(id: string | undefined, userId: string | null) {
 
   useEffect(() => {
     if (id === undefined || userId === null) return
-    // Поздний ответ после смены адреса или пользователя отбрасывается.
     let active = true
     const requestKey = JSON.stringify([userId, id, attempt])
 
@@ -49,7 +46,6 @@ export function useAssignment(id: string | undefined, userId: string | null) {
   else if (result.error !== null) load = { status: 'error', message: result.error }
   else load = { status: 'success', assignment: result.assignment }
 
-  // Повторяет загрузку записи.
   function retry() {
     setAttempt((current) => current + 1)
   }

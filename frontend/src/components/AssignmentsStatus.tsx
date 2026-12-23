@@ -5,7 +5,6 @@ type AssignmentsStatusProps = {
   onRetry: () => void
 }
 
-// Показывает загрузку списка или ошибку с кнопкой «Повторить».
 export function AssignmentsStatus({ load, onRetry }: AssignmentsStatusProps) {
   if (load.status === 'loading') {
     return <p role="status" className="course-status">Загружаем задания…</p>

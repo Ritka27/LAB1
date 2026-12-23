@@ -8,7 +8,6 @@ type AssignmentDetailsPageProps = {
   userId: string | null
 }
 
-// Карточка задания: загружает запись по id, поэтому работает после F5 и по прямому адресу.
 export function AssignmentDetailsPage({ userId }: AssignmentDetailsPageProps) {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -40,7 +39,6 @@ export function AssignmentDetailsPage({ userId }: AssignmentDetailsPageProps) {
 
   const assignment = load.assignment
 
-  // Чужой id выглядит так же, как несуществующий.
   if (!assignment) {
     return (
       <section>
@@ -51,7 +49,6 @@ export function AssignmentDetailsPage({ userId }: AssignmentDetailsPageProps) {
     )
   }
 
-  // Удаляет запись после подтверждения и возвращает к списку, который загрузится заново.
   async function handleDelete() {
     if (!assignment || deletePending) return
     if (!window.confirm(`Удалить задание «${assignment.title}»?`)) return

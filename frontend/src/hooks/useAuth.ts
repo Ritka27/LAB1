@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 
-// checking — сессия ещё проверяется.
 export type AuthState =
   | { status: 'checking' }
   | { status: 'guest' }
@@ -25,7 +24,6 @@ export function useAuth(): AuthState {
         if (active) setAuth(fromSession(session))
       })
 
-    // Поздний ответ не перезаписывает событие подписки.
     void supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return
       setAuth((current) => current.status === 'checking'

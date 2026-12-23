@@ -14,17 +14,14 @@ type AssignmentFormProps = {
   onCancel: () => void
 }
 
-// Проверяет, что строка из select — допустимый статус.
 function isStatus(value: string): value is AssignmentStatus {
   return value === 'todo' || value === 'in_progress' || value === 'done'
 }
 
-// Проверяет, что строка из select — допустимая сложность.
 function isDifficulty(value: string): value is AssignmentDifficulty {
   return value === 'easy' || value === 'medium' || value === 'hard'
 }
 
-// Общая форма создания и редактирования; черновик хранится в ней до успешного ответа.
 export function AssignmentForm({
   initialValues,
   onSave,
@@ -35,7 +32,6 @@ export function AssignmentForm({
   }))
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  // Ref блокирует повторную отправку, даже если состояние ещё не перерисовано.
   const submitting = useRef(false)
   const [submitError, setSubmitError] = useState('')
 
@@ -45,13 +41,11 @@ export function AssignmentForm({
   const selectedCourseExists = courses.some((course) => course.id === draft.course)
   const canSave = load.status === 'success' && selectedCourseExists
 
-  // Проверяет поля и выбранный курс, затем сохраняет; при ошибке черновик остаётся.
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (pending || submitting.current) return
 
-    // Enter может обойти кнопку, поэтому проверяем и здесь.
     if (!canSave) {
       setError('Дождитесь справочника и выберите курс из списка.')
       return

@@ -11,7 +11,6 @@ type AssignmentsPageProps = {
   userId: string | null
 }
 
-// Страница списка: хранит применённые фильтры и показывает четыре состояния.
 export function AssignmentsPage({ userId }: AssignmentsPageProps) {
   const [appliedFilters, setAppliedFilters] =
     useState<AssignmentFilters>(emptyAssignmentFilters)
@@ -24,7 +23,6 @@ export function AssignmentsPage({ userId }: AssignmentsPageProps) {
 
   const loading = load.status === 'loading'
 
-  // Сбрасывает фильтры: меняются и поля формы, и запрос.
   function resetFilters() {
     setAppliedFilters(emptyAssignmentFilters)
   }

@@ -1,7 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import type { AuthState } from '../hooks/useAuth'
 
-// Это удобство интерфейса: данные защищает RLS в базе.
 export function RequireAuth({ auth }: { auth: AuthState }) {
   const location = useLocation()
 

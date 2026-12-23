@@ -27,7 +27,6 @@
   border-radius: 4px;
 }
 
-/* Шапка с плавным градиентом */
 .app header {
   padding: 20px 24px;
   border-radius: 16px;
@@ -71,7 +70,6 @@ nav {
   outline-color: var(--cream);
 }
 
-/* Список и карточки */
 .assignment-list {
   display: grid;
   gap: 20px;
@@ -108,7 +106,6 @@ nav {
   }
 }
 
-/* Уважаем настройку «меньше анимации» */
 @media (prefers-reduced-motion: reduce) {
   .app a,
   .app nav a,
@@ -119,7 +116,6 @@ nav {
     transform: none;
   }
 }
-/* Форма: поля в столбик */
 .assignment-form {
   display: grid;
   gap: 8px;
@@ -140,7 +136,6 @@ nav {
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
-/* Видимый фокус клавиатуры */
 .assignment-form input:focus-visible,
 .assignment-form textarea:focus-visible,
 .assignment-form select:focus-visible {
@@ -174,7 +169,6 @@ nav {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Главная кнопка: «Сохранить» залита цветом */
 .form-actions button[type='submit'] {
   background: var(--plum);
   color: var(--cream);
@@ -184,7 +178,6 @@ nav {
   background: var(--plum-soft);
   color: var(--cream-light);
 }
-/* Блок кнопок «Изменить» и «Удалить» */
 .details-actions {
   display: flex;
   flex-wrap: wrap;
@@ -192,7 +185,6 @@ nav {
   margin: 24px 0;
 }
 
-/* Общий вид: и ссылка <a>, и <button> выглядят одинаково */
 .app .button {
   display: inline-block;
   padding: 10px 20px;
@@ -210,7 +202,6 @@ nav {
   box-shadow: 0 6px 14px rgba(92, 45, 60, 0.25);
 }
 
-/* «Изменить»: залита сливовым, подсвечивается при наведении */
 .app .button-primary {
   background: var(--plum);
   color: var(--cream);
@@ -221,8 +212,6 @@ nav {
   color: var(--cream-light);
 }
 
-/* «Удалить»: контур, при наведении краснеет. Опасное действие
-   выделяем цветом, чтобы его не нажали случайно. */
 .app .button-danger {
   background: var(--cream-light);
   color: #9b1c31;
@@ -247,7 +236,6 @@ nav {
     transform: none;
   }
 }
-/* Панель фильтра */
 .filter {
   display: flex;
   flex-wrap: wrap;
@@ -286,7 +274,6 @@ nav {
   outline: 3px solid var(--plum);
   outline-offset: 2px;
 }
-/* Сообщения о загрузке справочника курсов */
 .course-status {
   display: flex;
   flex-wrap: wrap;
@@ -323,13 +310,11 @@ nav {
   color: var(--cream);
 }
 
-/* Недоступные элементы выглядят неактивными */
 .assignment-form select:disabled,
 .form-actions button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-/* ЛР 5: кнопка «Обновить справочник» — по ширине текста, а не на всю форму */
 .course-refresh {
   justify-self: start;
   padding: 6px 14px;
@@ -351,7 +336,6 @@ nav {
   cursor: not-allowed;
 }
 
-/* ЛР 6: email пользователя и кнопка «Выйти» в шапке */
 .user-bar {
   display: flex;
   flex-wrap: wrap;
@@ -382,7 +366,6 @@ nav {
   color: var(--cream-light);
 }
 
-/* ЛР 6: переключатель «Вход / Регистрация»; активный режим подсвечен */
 .auth-modes {
   display: flex;
   gap: 8px;
@@ -399,7 +382,6 @@ nav {
   cursor: default;
 }
 
-/* Список при повторном запросе: старые данные приглушены. */
 .is-stale {
   opacity: 0.5;
 }
@@ -416,4 +398,30 @@ nav {
 .filter input:focus-visible {
   outline: 3px solid var(--plum);
   outline-offset: 2px;
+}
+
+.summary-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.summary-list div {
+  min-width: 160px;
+  padding: 16px 20px;
+  border: 1px solid var(--tan);
+  border-radius: 14px;
+  background: var(--cream-light);
+}
+
+.summary-list dd {
+  margin: 8px 0 0;
+  font-size: 2rem;
+  font-weight: bold;
+  color: var(--plum);
+}
+
+.app .button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

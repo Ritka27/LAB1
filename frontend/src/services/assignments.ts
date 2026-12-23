@@ -1,23 +1,21 @@
 import type { PostgrestError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import type { Assignment, AssignmentDraft } from '../types/assignment'
-
-// Фильтры списка. 'all' и пустая строка существуют только в интерфейсе, в базу не уходят.
+// ФИЛЬТРЫ: что можно искать
 export type AssignmentFilters = {
   query: string
   status: 'all' | Assignment['status']
   courseId: 'all' | string
 }
-
+// пустые фильтры: старт и кнопка «Сбросить»
 export const emptyAssignmentFilters: AssignmentFilters = {
   query: '',
   status: 'all',
   courseId: 'all',
 }
-
-// Предел длины строки поиска.
+// максимальная длина поиска
 export const maxSearchLength = 100
-
+// так задание выглядит В БАЗЕ
 type AssignmentRow = {
   id: string
   owner_id: string
@@ -28,17 +26,15 @@ type AssignmentRow = {
   status: Assignment['status']
   difficulty: Assignment['difficulty']
   created_at: string
-  // Вложенный объект по внешнему ключу assignments_course_id_fkey.
   courses: { id: string; name: string } | null
 }
-
+// что просим у базы (courses = название курса)
 const assignmentColumns = `
   id, owner_id, course_id, title, description,
   deadline, status, difficulty, created_at,
   courses(id, name)
 `
-
-// Преобразует строку базы в запись интерфейса; без курса — ошибка согласованности.
+// ИЗ БАЗЫ в приложение
 function fromRow(row: AssignmentRow): Assignment {
   if (row.courses === null) {
     throw new Error(
@@ -56,8 +52,7 @@ function fromRow(row: AssignmentRow): Assignment {
     difficulty: row.difficulty,
   }
 }
-
-// Собирает данные для записи; owner_id не отправляем: его задаёт база.
+// ИЗ ФОРМЫ в базу (владельца ставит сама база)
 function toWrite(draft: AssignmentDraft) {
   return {
     course_id: draft.course,
@@ -68,18 +63,16 @@ function toWrite(draft: AssignmentDraft) {
     difficulty: draft.difficulty,
   }
 }
-
-// Формирует понятное сообщение; код 23503 — нарушение внешнего ключа.
+// понятный текст ошибки
 function failure(action: string, error: PostgrestError): Error {
-  if (error.code === '23503') {
+  if (error.code === '23503') { // 23503 = нарушен внешний ключ
     return new Error(
       `Не удалось ${action}: запись связана с другими данными (курс не найден в справочнике или на запись ссылаются другие строки).`,
     )
   }
   return new Error(`Не удалось ${action}: ${error.message}`)
 }
-
-// Загружает список с фильтрами; свои строки отбирает RLS, owner_id не добавляем.
+// ЧТЕНИЕ СПИСКА с фильтрами
 export async function getAssignments(
   filters: AssignmentFilters,
 ): Promise<Assignment[]> {
@@ -88,22 +81,20 @@ export async function getAssignments(
     .select(assignmentColumns)
     .order('created_at', { ascending: false })
 
-  // В ilike символы % и _ служат шаблоном, поэтому длину строки ограничиваем.
   const query = filters.query.trim().slice(0, maxSearchLength)
-  if (query) request = request.ilike('title', `%${query}%`)
-  if (filters.status !== 'all') request = request.eq('status', filters.status)
-  if (filters.courseId !== 'all') {
+  if (query) request = request.ilike('title', `%${query}%`) // поиск по названию
+  if (filters.status !== 'all') request = request.eq('status', filters.status) // фильтр по статусу
+  if (filters.courseId !== 'all') { // фильтр по курсу
     request = request.eq('course_id', filters.courseId)
   }
 
-  const { data, error } = await request
+  const { data, error } = await request // здесь запрос уходит в сеть
     .overrideTypes<AssignmentRow[], { merge: false }>()
 
   if (error) throw failure('загрузить задания', error)
-  return data.map(fromRow)
+  return data.map(fromRow) // переводим каждую строку
 }
-
-// Загружает одну запись; чужая и несуществующая неразличимы (null).
+// ЧТЕНИЕ ОДНОГО задания по id
 export async function getAssignment(id: string): Promise<Assignment | null> {
   const { data, error } = await supabase
     .from('assignments')
@@ -113,10 +104,9 @@ export async function getAssignment(id: string): Promise<Assignment | null> {
     .overrideTypes<AssignmentRow, { merge: false }>()
 
   if (error) throw failure('загрузить задание', error)
-  return data === null ? null : fromRow(data)
+  return data === null ? null : fromRow(data) // null = нет такой записи или она чужая
 }
-
-// Создаёт запись и заново загружает её с тем же select.
+// СОЗДАНИЕ
 export async function createAssignment(draft: AssignmentDraft): Promise<Assignment> {
   const { data, error } = await supabase
     .from('assignments')
@@ -125,12 +115,11 @@ export async function createAssignment(draft: AssignmentDraft): Promise<Assignme
     .single()
 
   if (error) throw failure('создать задание', error)
-  const saved = await getAssignment(data.id)
+  const saved = await getAssignment(data.id) // читаем заново, уже с названием курса
   if (saved === null) throw new Error('Задание не найдено')
   return saved
 }
-
-// Обновляет запись и заново загружает её; 0 изменённых строк — «Задание не найдено».
+// ИЗМЕНЕНИЕ
 export async function updateAssignment(
   id: string,
   draft: AssignmentDraft,
@@ -143,13 +132,12 @@ export async function updateAssignment(
     .maybeSingle()
 
   if (error) throw failure('изменить задание', error)
-  if (data === null) throw new Error('Задание не найдено')
+  if (data === null) throw new Error('Задание не найдено') // ничего не изменилось
   const saved = await getAssignment(data.id)
   if (saved === null) throw new Error('Задание не найдено')
   return saved
 }
-
-// Удаляет запись; ошибку 23503 объясняет failure.
+// УДАЛЕНИЕ
 export async function deleteAssignment(id: string): Promise<void> {
   const { error } = await supabase.from('assignments').delete().eq('id', id)
   if (error) throw failure('удалить задание', error)

@@ -8,7 +8,6 @@ type EditAssignmentPageProps = {
   userId: string | null
 }
 
-// Страница редактирования: сама загружает запись по id и сохраняет изменения.
 export function EditAssignmentPage({ userId }: EditAssignmentPageProps) {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -56,7 +55,6 @@ export function EditAssignmentPage({ userId }: EditAssignmentPageProps) {
     difficulty: assignment.difficulty,
   }
 
-  // Сохраняет изменения, ждёт повторной загрузки записи и только потом открывает карточку.
   async function handleSave(draft: AssignmentDraft) {
     if (!assignment) return
     const saved = await updateAssignment(assignment.id, draft)
@@ -67,7 +65,6 @@ export function EditAssignmentPage({ userId }: EditAssignmentPageProps) {
     <section>
       <h1>Редактирование задания</h1>
       <AssignmentForm
-        // Для другой записи форма создаётся заново.
         key={assignment.id}
         initialValues={initialValues}
         onSave={handleSave}

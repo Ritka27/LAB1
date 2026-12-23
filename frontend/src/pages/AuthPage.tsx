@@ -22,7 +22,6 @@ export function AuthPage() {
     setMessage('')
   }
 
-  // Если включено подтверждение email, после signUp сессии может не быть.
   async function signUp() {
     if (password.length < minPasswordLength) {
       throw new Error(`Пароль должен содержать не меньше ${minPasswordLength} символов.`)
