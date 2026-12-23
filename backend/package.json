@@ -4,13 +4,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "npm run build && node --test dist/summary.test.js dist/app.test.js"
+    "test": "npm run build && node --test dist/summary.test.js dist/assignments.test.js dist/app.test.js",
+    "start:local": "node --env-file-if-exists=.env dist/index.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "cors": "^2.8.6",
     "express": "^5.3.0"
   },

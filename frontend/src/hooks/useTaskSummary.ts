@@ -1,43 +1,37 @@
 import { useState } from 'react'
+import { isSessionExpired } from '../services/api'
 import { getTaskSummary } from '../services/summary'
-import type { TaskSummary } from '../services/summary'
-import type { Assignment } from '../types/assignment'
+import type { SummaryPeriod, TaskSummary } from '../services/summary'
 
 export type SummaryState =
   | { status: 'idle' }
   | { status: 'pending' }
-  | { status: 'success'; data: TaskSummary; signature: string }
-  | { status: 'error'; message: string }
+  | { status: 'success'; data: TaskSummary; period: SummaryPeriod }
+  | { status: 'error'; message: string; sessionExpired: boolean }
 
-// Строит отпечаток списка, который меняется при добавлении, удалении, смене статуса или срока.
-export function summarySignature(items: Assignment[]): string {
-  return items
-    .map(({ id, status, deadline }) => `${id}:${status}:${deadline}`)
-    .sort()
-    .join('|')
-}
-
-// Хранит расчёт сводки текущего пользователя, пока открыто приложение.
+// Хранит сводку текущего пользователя, пока открыто приложение.
 export function useTaskSummary(userId: string | null) {
   const [stored, setStored] = useState<{ userId: string; state: SummaryState } | null>(null)
 
   const state: SummaryState =
     stored !== null && stored.userId === userId ? stored.state : { status: 'idle' }
 
-  // Запрашивает сводку по переданному списку и сохраняет результат или ошибку.
-  async function calculate(items: Assignment[]) {
+  // Запрашивает сводку за период с токеном текущей сессии и сохраняет результат или ошибку.
+  async function calculate(period: SummaryPeriod, accessToken: string) {
     if (userId === null) return
     const request = { userId, state: { status: 'pending' } as SummaryState }
     setStored(request)
 
     let next: SummaryState
     try {
-      const data = await getTaskSummary(items)
-      next = { status: 'success', data, signature: summarySignature(items) }
+      const data = await getTaskSummary(period, accessToken)
+      next = { status: 'success', data, period }
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : 'Не удалось рассчитать сводку.'
-      next = { status: 'error', message }
+      next = {
+        status: 'error',
+        message: error instanceof Error ? error.message : 'Не удалось получить сводку.',
+        sessionExpired: isSessionExpired(error),
+      }
     }
     // ответ на устаревший запрос не заменяет более новый
     setStored((current) => (current === request ? { userId, state: next } : current))

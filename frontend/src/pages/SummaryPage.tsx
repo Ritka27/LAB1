@@ -1,38 +1,64 @@
-import { AssignmentsStatus } from '../components/AssignmentsStatus'
-import { useAssignmentsList } from '../hooks/useAssignmentsList'
-import { summarySignature } from '../hooks/useTaskSummary'
+import { useState } from 'react'
+import { SessionExpired } from '../components/SessionExpired'
 import type { SummaryState } from '../hooks/useTaskSummary'
-import { emptyAssignmentFilters } from '../services/assignments'
-import type { Assignment } from '../types/assignment'
+import type { SummaryPeriod } from '../services/summary'
 
 type SummaryPageProps = {
-  userId: string | null
+  accessToken: string
   summary: SummaryState
-  onCalculate: (items: Assignment[]) => void
+  onCalculate: (period: SummaryPeriod, accessToken: string) => void
 }
 
-// Показывает кнопку расчёта и сводку по всем заданиям пользователя.
-export function SummaryPage({ userId, summary, onCalculate }: SummaryPageProps) {
-  const { assignments, load, retry } = useAssignmentsList(userId, emptyAssignmentFilters)
-  const ready = load.status === 'success'
+// Форматирует дату по локальному календарю как YYYY-MM-DD.
+function toDateInput(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+// Период по умолчанию: год назад и год вперёд от сегодняшнего дня.
+function defaultPeriod(): SummaryPeriod {
+  const from = new Date()
+  from.setFullYear(from.getFullYear() - 1)
+  const to = new Date()
+  to.setFullYear(to.getFullYear() + 1)
+  return { from: toDateInput(from), to: toDateInput(to) }
+}
+
+// Показывает выбор периода и сводку, которую считает сервер по заданиям пользователя.
+export function SummaryPage({ accessToken, summary, onCalculate }: SummaryPageProps) {
+  const [period, setPeriod] = useState<SummaryPeriod>(defaultPeriod)
   const pending = summary.status === 'pending'
-  const outdated =
-    summary.status === 'success' &&
-    ready &&
-    summary.signature !== summarySignature(assignments)
+  const periodValid = period.from !== '' && period.to !== '' && period.from <= period.to
 
   return (
     <section>
       <h1>Сводка по заданиям</h1>
+      <p>Берутся задания, у которых дедлайн входит в выбранный период (границы включены).</p>
 
-      <AssignmentsStatus load={load} onRetry={retry} />
-      {ready && <p>Заданий в расчёте: {assignments.length}</p>}
+      <label htmlFor="summary-from">С</label>
+      <input
+        id="summary-from"
+        type="date"
+        value={period.from}
+        onChange={(e) => setPeriod({ ...period, from: e.target.value })}
+      />
+      <label htmlFor="summary-to">По</label>
+      <input
+        id="summary-to"
+        type="date"
+        value={period.to}
+        onChange={(e) => setPeriod({ ...period, to: e.target.value })}
+      />
+      {!periodValid && (
+        <p role="alert" className="form-error">Укажите обе даты: начало не позже конца.</p>
+      )}
 
       <button
         type="button"
         className="button button-primary"
-        onClick={() => onCalculate(assignments)}
-        disabled={!ready || pending}
+        onClick={() => onCalculate(period, accessToken)}
+        disabled={!periodValid || pending}
       >
         Рассчитать
       </button>
@@ -41,18 +67,17 @@ export function SummaryPage({ userId, summary, onCalculate }: SummaryPageProps) 
 
       {pending && <p role="status">Рассчитываем…</p>}
 
-      {summary.status === 'error' && (
-        <p role="alert" className="form-error">{summary.message}</p>
-      )}
+      {summary.status === 'error' &&
+        (summary.sessionExpired ? (
+          <SessionExpired message={summary.message} />
+        ) : (
+          <p role="alert" className="form-error">{summary.message}</p>
+        ))}
 
       {summary.status === 'success' && (
         <>
-          {outdated && (
-            <p role="status" className="course-status">
-              Устарело: записи изменились после расчёта. Нажмите «Рассчитать».
-            </p>
-          )}
-          <dl className={outdated ? 'summary-list is-stale' : 'summary-list'}>
+          <p>Период: {summary.period.from} — {summary.period.to}</p>
+          <dl className="summary-list">
             <div>
               <dt>Активные</dt>
               <dd>{summary.data.active}</dd>

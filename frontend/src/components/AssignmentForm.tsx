@@ -7,6 +7,8 @@ import type {
 } from '../types/assignment'
 import type { Course } from '../types/course'
 import { useCourses } from '../hooks/useCourses'
+import { ApiError, isSessionExpired } from '../services/api'
+import { SessionExpired } from './SessionExpired'
 
 type AssignmentFormProps = {
   initialValues: AssignmentDraft
@@ -34,6 +36,7 @@ export function AssignmentForm({
   const [pending, setPending] = useState(false)
   const submitting = useRef(false)
   const [submitError, setSubmitError] = useState('')
+  const [sessionExpired, setSessionExpired] = useState(false)
 
   const { load, retry } = useCourses()
 
@@ -62,8 +65,8 @@ export function AssignmentForm({
       setError('Укажите дедлайн.')
       return
     }
-    if (description.length < 10) {
-      setError('Описание задания должно содержать не меньше 10 символов.')
+    if (description.length < 10 || description.length > 2000) {
+      setError('Описание задания: от 10 до 2000 символов.')
       return
     }
 
@@ -72,10 +75,14 @@ export function AssignmentForm({
     try {
       setPending(true)
       setSubmitError('')
+      setSessionExpired(false)
       await onSave({ ...draft, title, description })
     } catch (err: unknown) {
-      setSubmitError(err instanceof Error
-        ? err.message : 'Не удалось сохранить запись.')
+      // черновик остаётся в форме при любой ошибке
+      setSessionExpired(isSessionExpired(err))
+      setSubmitError(err instanceof ApiError && err.fields
+        ? `${err.message}: ${Object.values(err.fields).join('; ')}`
+        : err instanceof Error ? err.message : 'Не удалось сохранить запись.')
     } finally {
       submitting.current = false
       setPending(false)
@@ -201,7 +208,9 @@ export function AssignmentForm({
       </select>
 
       {error && <p role="alert" className="form-error">{error}</p>}
-      {submitError && <p role="alert" className="form-error">{submitError}</p>}
+      {submitError && (sessionExpired
+        ? <SessionExpired message={submitError} />
+        : <p role="alert" className="form-error">{submitError}</p>)}
 
       <div className="form-actions">
         <button type="submit" disabled={!canSave || pending}>

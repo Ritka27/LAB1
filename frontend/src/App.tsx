@@ -15,6 +15,8 @@ import './App.css'
 export default function App() {
   const auth = useAuth()
   const userId = auth.status === 'authenticated' ? auth.session.user.id : null
+  // токен берётся из актуальной Session, которую useAuth обновляет при refresh
+  const accessToken = auth.status === 'authenticated' ? auth.session.access_token : ''
   const summary = useTaskSummary(userId)
 
   return (
@@ -45,7 +47,7 @@ export default function App() {
 
           <Route
             path="assignments/new"
-            element={<NewAssignmentPage />}
+            element={<NewAssignmentPage accessToken={accessToken} />}
           />
 
           <Route
@@ -66,9 +68,9 @@ export default function App() {
             path="summary"
             element={
               <SummaryPage
-                userId={userId}
+                accessToken={accessToken}
                 summary={summary.state}
-                onCalculate={(items) => void summary.calculate(items)}
+                onCalculate={(period, token) => void summary.calculate(period, token)}
               />
             }
           />

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 import { AssignmentForm } from '../components/AssignmentForm'
-import { createAssignment } from '../services/assignments'
+import { createAssignmentViaApi } from '../services/assignments'
 import type { AssignmentDraft } from '../types/assignment'
 
 const emptyAssignment: AssignmentDraft = {
@@ -12,11 +12,11 @@ const emptyAssignment: AssignmentDraft = {
   difficulty: 'medium',
 }
 
-export function NewAssignmentPage() {
+export function NewAssignmentPage({ accessToken }: { accessToken: string }) {
   const navigate = useNavigate()
 
   async function handleSave(draft: AssignmentDraft) {
-    const saved = await createAssignment(draft)
+    const saved = await createAssignmentViaApi(draft, accessToken)
     navigate(`/assignments/${saved.id}`)
   }
 

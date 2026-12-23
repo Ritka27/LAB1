@@ -1,9 +1,16 @@
 import { createApp } from './app.js'
+import { readConfig } from './env.js'
+import { createTokenVerifier, createUserClientFactory } from './supabase.js'
 
-const port = Number(process.env.PORT ?? 3000)
-const frontendOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173'
+const config = readConfig()
 
-createApp(frontendOrigin).listen(port, (error) => {
+const app = createApp({
+  frontendOrigin: config.frontendOrigin,
+  verifyToken: createTokenVerifier(config),
+  createUserClient: createUserClientFactory(config),
+})
+
+app.listen(config.port, (error) => {
   if (error) throw error
-  console.log(`API: http://localhost:${port}`)
+  console.log(`API: http://localhost:${config.port}`)
 })

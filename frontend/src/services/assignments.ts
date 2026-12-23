@@ -1,5 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { apiFetch } from './api'
 import type { Assignment, AssignmentDraft } from '../types/assignment'
 // ФИЛЬТРЫ: что можно искать
 export type AssignmentFilters = {
@@ -35,7 +36,7 @@ const assignmentColumns = `
   courses(id, name)
 `
 // ИЗ БАЗЫ в приложение
-function fromRow(row: AssignmentRow): Assignment {
+function fromRow(row: Omit<AssignmentRow, 'owner_id'>): Assignment {
   if (row.courses === null) {
     throw new Error(
       `Нарушена согласованность данных: у задания ${row.id} нет курса ${row.course_id}.`,
@@ -106,18 +107,23 @@ export async function getAssignment(id: string): Promise<Assignment | null> {
   if (error) throw failure('загрузить задание', error)
   return data === null ? null : fromRow(data) // null = нет такой записи или она чужая
 }
-// СОЗДАНИЕ
-export async function createAssignment(draft: AssignmentDraft): Promise<Assignment> {
-  const { data, error } = await supabase
-    .from('assignments')
-    .insert(toWrite(draft))
-    .select('id')
-    .single()
-
-  if (error) throw failure('создать задание', error)
-  const saved = await getAssignment(data.id) // читаем заново, уже с названием курса
-  if (saved === null) throw new Error('Задание не найдено')
-  return saved
+// СОЗДАНИЕ через Node API (React → Node → Supabase); владельца назначает сервер
+export async function createAssignmentViaApi(
+  draft: AssignmentDraft,
+  accessToken: string,
+): Promise<Assignment> {
+  const row = await apiFetch<Omit<AssignmentRow, 'owner_id'>>('/api/tasks', accessToken, {
+    method: 'POST',
+    body: JSON.stringify({
+      title: draft.title.trim(),
+      description: draft.description.trim(),
+      course: draft.course,
+      deadline: draft.deadline,
+      status: draft.status,
+      difficulty: draft.difficulty,
+    }),
+  })
+  return fromRow(row)
 }
 // ИЗМЕНЕНИЕ
 export async function updateAssignment(
