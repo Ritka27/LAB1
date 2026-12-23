@@ -1,10 +1,10 @@
-# API (ЛР 9)
+# API (ЛР 9, production-настройки ЛР 10)
 
-Базовый адрес локально: `http://localhost:3000`. Тело и ответы — JSON.
+Базовый адрес локально: `http://localhost:3000`; в production — публичный HTTPS-адрес web service (во frontend это `VITE_API_BASE_URL` без `/api`). Тело и ответы — JSON.
 
 Backend проверяет пользователя через Supabase Auth и читает/пишет данные клиентом Supabase **с JWT этого пользователя** (publishable key + токен, RLS действует). Secret key и `service_role` не используются. Временный `POST /api/summary/:kind` из ЛР 8 **удалён** (теперь 404).
 
-CORS: один origin из `FRONTEND_ORIGIN` (по умолчанию `http://localhost:5173`), методы `GET`, `POST`, `OPTIONS`, заголовки `Authorization`, `Content-Type`. Это не авторизация.
+CORS: точные origin из обязательной переменной `FRONTEND_ORIGIN` (без пути и `/` в конце, несколько — через запятую), методы `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS`, заголовки `Authorization`, `Content-Type`. Это не авторизация.
 
 ## Авторизация
 

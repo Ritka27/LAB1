@@ -5,12 +5,12 @@ import { createTokenVerifier, createUserClientFactory } from './supabase.js'
 const config = readConfig()
 
 const app = createApp({
-  frontendOrigin: config.frontendOrigin,
+  frontendOrigin: config.frontendOrigins,
   verifyToken: createTokenVerifier(config),
   createUserClient: createUserClientFactory(config),
 })
 
-app.listen(config.port, (error) => {
+app.listen(config.port, config.host, (error) => {
   if (error) throw error
-  console.log(`API: http://localhost:${config.port}`)
+  console.log(`API is listening on ${config.host}:${config.port}`)
 })

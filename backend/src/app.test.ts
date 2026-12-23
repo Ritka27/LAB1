@@ -154,3 +154,23 @@ test('unknown route returns 404', async () => {
   assert.equal(result.status, 404)
   assert.equal(result.payload.error.code, 'NOT_FOUND')
 })
+
+test('CORS: preflight allows only the exact origin, methods and headers', async () => {
+  const preflight = (origin: string) =>
+    fetch(`${baseUrl}/api/tasks`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization,content-type',
+      },
+    })
+  const allowed = await preflight('http://localhost:5173')
+  assert.equal(allowed.headers.get('access-control-allow-origin'), 'http://localhost:5173')
+  assert.equal(allowed.headers.get('access-control-allow-methods'), 'GET,POST,PATCH,DELETE,OPTIONS')
+  assert.match(allowed.headers.get('access-control-allow-headers') ?? '', /Authorization/)
+  for (const origin of ['http://localhost:5173/', 'https://evil.example']) {
+    const denied = await preflight(origin)
+    assert.notEqual(denied.headers.get('access-control-allow-origin'), origin, origin)
+  }
+})

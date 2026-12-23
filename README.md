@@ -24,7 +24,7 @@ React, TypeScript, Vite, npm, Git, Supabase (PostgreSQL, Auth, клиент `@su
    3. `supabase/migrations/202611062359_assignments_owner_policies.sql` (ЛР 6);
    4. `supabase/migrations/202612020001_assignments_course_fk_indexes.sql` (ЛР 7): внешний ключ `assignments_course_id_fkey` с `on delete restrict` и два индекса. Файл идемпотентен, повторный запуск безопасен.
 2. **Authentication** → Sign In / Providers: включён вход по Email (email + пароль). Подтверждение email — по настройке проекта (фактическое состояние записано в [docs/progress.md](docs/progress.md)).
-3. **Authentication → URL Configuration**: Site URL и Redirect URLs содержат адрес Vite, например `http://localhost:5173` (и `http://localhost:4173` для `npm run preview`).
+3. **Authentication → URL Configuration**: Site URL и Redirect URLs содержат адрес Vite, например `http://localhost:5173` (и `http://localhost:4173` для `npm run preview`). Для публичной версии добавляются production Site URL и Redirect URL ([docs/deployment.md](docs/deployment.md)).
 4. Создай `frontend/.env.local` по образцу `frontend/.env.example`:
 
 | Переменная | Что это |
@@ -39,7 +39,7 @@ React, TypeScript, Vite, npm, Git, Supabase (PostgreSQL, Auth, клиент `@su
 
 Два процесса в двух терминалах, оба из корня проекта.
 
-Терминал 1, backend (порт 3000). Нужен `backend/.env` по образцу `backend/.env.example` (файл в `.gitignore`; значения те же, что во frontend: URL проекта и publishable key). Без `SUPABASE_URL` и `SUPABASE_PUBLISHABLE_KEY` сервер не стартует:
+Терминал 1, backend (порт 3000). Нужен `backend/.env` по образцу `backend/.env.example` (файл в `.gitignore`; значения те же, что во frontend: URL проекта и publishable key). Без `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` и `FRONTEND_ORIGIN` сервер не стартует:
 
 ```bash
 cd backend
@@ -63,8 +63,9 @@ npm run dev
 |---|---|---|
 | `SUPABASE_URL` | да | адрес проекта Supabase (как `VITE_SUPABASE_URL`) |
 | `SUPABASE_PUBLISHABLE_KEY` | да | publishable key; secret key и `service_role` сервер отвергает |
-| `FRONTEND_ORIGIN` | нет, `http://localhost:5173` | origin для CORS; для `npm run preview` — `http://localhost:4173` |
-| `PORT` | нет, `3000` | порт API; при смене поменяй и `VITE_API_BASE_URL` |
+| `FRONTEND_ORIGIN` | да | точный origin frontend (схема + хост, без пути и `/` в конце), для CORS; несколько — через запятую. Локально `http://localhost:5173`, для `npm run preview` — `http://localhost:4173` |
+| `PORT` | нет, `3000` (пустое значение = 3000) | порт API; на хостинге задаёт платформа. При смене поменяй и `VITE_API_BASE_URL` |
+| `HOST` | нет, `0.0.0.0` | интерфейс, который слушает сервер |
 
 ## Node API и сводка (ЛР 9)
 
@@ -86,6 +87,10 @@ npm start   # собранный dist/index.js, переменные из окр
 ```
 
 Сценарий ручной проверки с двумя аккаунтами — в [docs/progress.md](docs/progress.md).
+
+## Публикация (ЛР 10)
+
+Node API — web service (`backend`, build `npm ci && npm run build`, start `npm start` = `node dist/index.js`), React — static site (`frontend`, build `npm ci && npm run build`, publish `dist`, правило SPA fallback `/*` → `/index.html`). Переменные, миграции, Auth URL, публичные адреса и ограничения — в [docs/deployment.md](docs/deployment.md); контракт API — в [docs/api.md](docs/api.md); шаги, которые выполняются на хостинге, — в [TODO-DEPLOY.md](TODO-DEPLOY.md).
 
 ## Проверка сборки
 

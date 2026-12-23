@@ -1,15 +1,18 @@
 // Чтение и проверка переменных окружения при старте.
 
+export type Env = Record<string, string | undefined>
+
 export type Config = {
   supabaseUrl: string
   publishableKey: string
-  frontendOrigin: string
+  frontendOrigins: string[]
+  host: string
   port: number
 }
 
 // Возвращает непустую переменную окружения или останавливает запуск.
-export function requireEnv(name: string): string {
-  const value = process.env[name]?.trim()
+export function requireEnv(name: string, env: Env = process.env): string {
+  const value = env[name]?.trim()
   if (!value) throw new Error(`Не задана переменная окружения ${name}`)
   return value
 }
@@ -31,20 +34,42 @@ export function assertPublishableKey(key: string): void {
   }
 }
 
-// Собирает настройки сервера из process.env.
-export function readConfig(): Config {
-  const supabaseUrl = requireEnv('SUPABASE_URL')
-  const publishableKey = requireEnv('SUPABASE_PUBLISHABLE_KEY')
-  assertPublishableKey(publishableKey)
+// Разбирает FRONTEND_ORIGIN: один или несколько origin через запятую, каждый без пути и без `/` в конце.
+export function parseOrigins(value: string): string[] {
+  const origins = value.split(',').map((item) => item.trim()).filter(Boolean)
+  if (origins.length === 0) throw new Error('FRONTEND_ORIGIN пуст')
+  for (const origin of origins) {
+    let normalized: string | null = null
+    try {
+      normalized = new URL(origin).origin
+    } catch {
+      // нормализовать нечего: ниже будет ошибка
+    }
+    if (normalized !== origin || origin === '*') {
+      throw new Error(
+        `FRONTEND_ORIGIN: «${origin}» — нужен origin вида https://host без пути и без «/» в конце`,
+      )
+    }
+  }
+  return origins
+}
 
-  const port = Number(process.env.PORT ?? '3000')
+// Собирает настройки сервера из переменных окружения.
+export function readConfig(env: Env = process.env): Config {
+  const supabaseUrl = requireEnv('SUPABASE_URL', env)
+  const publishableKey = requireEnv('SUPABASE_PUBLISHABLE_KEY', env)
+  assertPublishableKey(publishableKey)
+  const frontendOrigins = parseOrigins(requireEnv('FRONTEND_ORIGIN', env))
+
+  const port = Number(env.PORT?.trim() || '3000')
   if (!Number.isInteger(port) || port < 1) {
     throw new Error('PORT должен быть положительным целым числом')
   }
   return {
     supabaseUrl,
     publishableKey,
-    frontendOrigin: process.env.FRONTEND_ORIGIN?.trim() || 'http://localhost:5173',
+    frontendOrigins,
+    host: env.HOST?.trim() || '0.0.0.0',
     port,
   }
 }

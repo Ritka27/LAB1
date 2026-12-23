@@ -13,7 +13,7 @@ import { calculateTaskSummary } from './summary.js'
 import type { CreateUserClient, VerifyToken } from './supabase.js'
 
 export type AppOptions = {
-  frontendOrigin: string
+  frontendOrigin: string | string[] // точные origin без пути
   verifyToken: VerifyToken
   createUserClient: CreateUserClient
 }
@@ -55,7 +55,7 @@ export function createApp(options: AppOptions) {
   app.use(
     cors({
       origin: options.frontendOrigin,
-      methods: ['GET', 'POST', 'OPTIONS'],
+      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Authorization', 'Content-Type'],
     }),
   )
